@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mexbey · Anuncios verificados</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6f5;--sf:#fff;--ink:#10272b;--mut:#587074;--ln:#d9e3e1;--acc:#f4a300;--ok:#17745f;--okbg:#dff2ec;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1b1e;--sf:#15292d;--ink:#e8f1ef;--mut:#92aaad;--ln:#26404a;--ok:#5fd1b3;--okbg:#14382f;--bad:#ff8a80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "Instrument Sans",system-ui,sans-serif}
+h2,h3,.logo{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0}
+header{position:sticky;top:0;z-index:5;background:#10272b;color:#fff;display:flex;gap:8px;align-items:center;padding:12px 16px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:22px}.logo b{color:var(--acc)}.sp{flex:1}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);padding:8px 12px}
+button.pri{background:var(--acc);color:#10272b;border-color:var(--acc);font-weight:600}
+header button:not(.pri){background:transparent;color:#fff;border-color:#ffffff55}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{max-width:980px;margin:0 auto;padding:16px}
+.f{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}.f>*{flex:1;min-width:140px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;overflow:hidden;cursor:pointer;text-align:left;padding:0;width:100%;display:block}
+.ph{height:130px;display:grid;place-items:center;font-size:44px;background:var(--okbg);background-size:cover;background-position:center}
+.cb{padding:10px 12px}.cb h3{font-size:16px}.pr{font-weight:700}.mt{color:var(--mut);font-size:13px}
+.v{display:inline-block;background:var(--okbg);color:var(--ok);font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px}
+.warn{background:#fde7b0;color:#10272b;border-radius:10px;padding:10px 14px;margin-bottom:12px}
+dialog{border:0;border-radius:16px;padding:0;max-width:460px;width:calc(100% - 24px);background:var(--sf);color:var(--ink)}
+dialog::backdrop{background:#0008}.in{padding:20px}.in label{display:block;margin:10px 0 4px;font-weight:600}
+.row{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}.err{color:var(--bad);min-height:20px}
+#msgs{height:300px;overflow-y:auto;border:1px solid var(--ln);border-radius:10px;padding:8px;margin:10px 0;display:flex;flex-direction:column;gap:6px}
+.m{max-width:80%;padding:6px 10px;border-radius:12px;background:var(--bg);align-self:flex-start;overflow-wrap:anywhere}.m.me{align-self:flex-end;background:var(--okbg)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#10272b;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:20;max-width:90%}
+</style></head><body>
+<header><div class="logo">Mex<b>bey</b></div><div class="sp"></div><span id="st"></span>
+<button id="bAdm" hidden>Admin</button><button id="bMine" hidden>Mis anuncios</button><button id="bAcc" hidden>Mi cuenta</button><button id="bChats" hidden>Mis chats</button><button class="pri" id="bPost">Publicar</button><button id="bAuth">Entrar</button></header>
+<main>
+<div id="warn" class="warn" hidden></div>
+<div class="f"><input id="q" placeholder="Buscar anuncios…" aria-label="Buscar"><select id="fc" aria-label="Categoría"><option value="">Todas las categorías</option></select><select id="fw" aria-label="Ciudad"><option value="">Todo México</option><option>Puebla</option><option>CDMX</option><option>Guadalajara</option><option>Monterrey</option></select></div>
+<div class="grid" id="grid"></div><p id="empty" class="mt" hidden>No hay anuncios con estos filtros.</p>
+</main>
+<div id="toast" role="status"></div>
+
+<dialog id="dA"><div class="in"><h2>Tu cuenta</h2><label for="ae">Correo</label><input id="ae" type="email" autocomplete="email"><label for="ap">Contraseña (mín. 8)</label><input id="ap" type="password" autocomplete="current-password"><div class="err" id="aerr"></div><div class="row"><button id="aX">Cancelar</button><button id="aUp">Crear cuenta</button><button class="pri" id="aIn">Entrar</button></div></div></dialog>
+
+<dialog id="dP"><div class="in"><h2>Nuevo anuncio</h2><label for="pc">Categoría</label><select id="pc"></select><label for="pt">Título</label><input id="pt" maxlength="80"><label for="pd">Descripción</label><textarea id="pd" rows="3" maxlength="4000"></textarea><label for="pp">Precio en MXN (0 = gratis)</label><input id="pp" type="number" min="0" value="0"><label for="pw">Ciudad</label><select id="pw"><option>Puebla</option><option>CDMX</option><option>Guadalajara</option><option>Monterrey</option></select><label for="pi">Foto (máx. 3 MB)</label><input id="pi" type="file" accept="image/jpeg,image/png,image/webp"><div class="err" id="perr"></div><div class="row"><button id="pX">Cancelar</button><button class="pri" id="pS">Publicar</button></div></div></dialog>
+
+<dialog id="dD"><div class="in" id="dDb"></div></dialog>
+
+<dialog id="dR"><div class="in"><h2>Reportar</h2><label for="rr">Motivo</label><select id="rr"><option value="fraude">Fraude o estafa</option><option value="producto_prohibido">Producto prohibido</option><option value="acoso">Acoso</option><option value="spam">Spam</option><option value="suplantacion">Suplantación</option><option value="otro">Otro</option></select><label for="rd">Detalles (opcional)</label><textarea id="rd" rows="3" maxlength="1000"></textarea><div class="row"><button id="rX">Cancelar</button><button class="pri" id="rS">Enviar reporte</button></div></div></dialog>
+
+<dialog id="dC"><div class="in"><h2 id="cT">Chat</h2><div id="msgs" aria-live="polite"></div><div class="f" style="margin:0"><input id="ci" maxlength="2000" placeholder="Escribe un mensaje…"><button class="pri" id="cS" style="flex:0">Enviar</button></div><div class="row"><button id="cB">Bloquear</button><button id="cR">Reportar usuario</button><button id="cX">Cerrar</button></div></div></dialog>
+
+<dialog id="dL"><div class="in"><h2>Mis chats</h2><div id="chats" style="display:grid;gap:8px;margin-top:10px"></div><div class="row"><button id="lX">Cerrar</button></div></div></dialog>
+
+<dialog id="dAcc"><div class="in"><h2>Mi cuenta</h2><p class="mt" id="accE"></p><label for="an">Nombre público (2–40 caracteres)</label><input id="an" maxlength="40"><div class="err" id="anE"></div><div class="row"><button id="anX">Cerrar</button><button class="pri" id="anS">Guardar</button></div></div></dialog>
+<dialog id="dMi"><div class="in"><h2>Mis anuncios</h2><div id="mine" style="display:grid;gap:8px;margin-top:10px"></div><div class="row"><button id="miX">Cerrar</button></div></div></dialog>
+<dialog id="dAd"><div class="in"><h2>Reportes abiertos</h2><div id="reps" style="display:grid;gap:8px;margin-top:10px"></div><div class="row"><button id="adX">Cerrar</button></div></div></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
+<script>
+var sb=supabase.createClient("https://okrosanavtakwlcqdkmq.supabase.co","sb_publishable_PI8qhcHKowyC9C5yacWIdQ_XS-Jnv1P");
+var $=function(i){return document.getElementById(i)},me=null,prof=null,cats=[],cur=null,chan=null,seen={},EM={autos:"🚗",inmuebles:"🏠",empleo:"💼",electronica:"💻","casa-jardin":"🪴",moda:"👕",mascotas:"🐕",servicios:"🛠️",regalo:"🎁"};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(t){var e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display="none"},4000)}
+function mx(n){return Number(n)?"$"+Number(n).toLocaleString("es-MX")+" MXN":"Gratis"}
+function img(a){return a.images&&a.images[0]?sb.storage.from("ad-images").getPublicUrl(a.images[0]).data.publicUrl:null}
+function verified(){return prof&&prof.verification_status==="verified"}
+
+async function refresh(){
+ var r=await sb.auth.getSession();me=r.data.session?r.data.session.user:null;prof=null;
+ if(me){var p=await sb.from("profiles").select("*").eq("id",me.id).maybeSingle();prof=p.data}
+ $("bAuth").textContent=me?"Salir":"Entrar";$("bChats").hidden=!me;["bMine","bAcc"].forEach(function(i){$(i).hidden=!me});var ia=me?await sb.rpc("is_admin"):null;$("bAdm").hidden=!(ia&&ia.data===true);
+ $("st").innerHTML=verified()?'<span class="v">✓ Cuenta verificada</span>':"";
+ var w=$("warn");w.hidden=!(me&&!verified());
+ if(!w.hidden)w.textContent="Tu cuenta aún no está verificada. Puedes ver anuncios, pero no publicar ni chatear hasta completar la verificación de identidad.";
+ load()}
+
+async function load(){
+ var q=sb.from("ads").select("id,title,description,price_mxn,city,images,category_id,seller_id,type,profiles(display_name,verification_status)").eq("status","active").order("created_at",{ascending:false}).limit(60);
+ if($("q").value.trim())q=q.textSearch("search",$("q").value.trim(),{config:"spanish",type:"websearch"});
+ if($("fc").value)q=q.eq("category_id",$("fc").value);if($("fw").value)q=q.eq("city",$("fw").value);
+ var r=await q;if(r.error){toast("No se pudieron cargar los anuncios");return}
+ var g=$("grid");g.innerHTML="";$("empty").hidden=r.data.length>0;
+ r.data.forEach(function(a){var c=cats.find(function(x){return x.id===a.category_id}),u=img(a),b=document.createElement("button");b.className="card";
+  b.innerHTML='<div class="ph"'+(u?' style="background-image:url(\''+esc(u)+'\')"':"")+'>'+(u?"":(EM[c&&c.slug]||"📦"))+'</div><div class="cb"><h3>'+esc(a.title)+'</h3><div class="pr">'+mx(a.price_mxn)+'</div><div class="mt">'+esc(a.city)+' · '+esc(c?c.name_es:"")+'</div><span class="v">✓ Verificado</span></div>';
+  b.onclick=function(){openAd(a,c)};g.appendChild(b)})}
+
+function openAd(a,c){cur=a;var own=me&&me.id===a.seller_id,u=img(a);
+ $("dDb").innerHTML=(u?'<img src="'+esc(u)+'" alt="" style="width:100%;border-radius:10px;margin-bottom:10px">':"")+'<h2>'+esc(a.title)+'</h2><div class="pr">'+mx(a.price_mxn)+'</div><p class="mt">'+esc(a.city)+' · '+esc(c?c.name_es:"")+'</p><p>'+esc(a.description||"")+'</p><p>Vendedor: <b>'+esc(a.profiles&&a.profiles.display_name||"Usuario")+'</b> <span class="v">✓ Identidad verificada</span></p><div class="warn">Consejo: reúnete en un lugar público y nunca pagues por adelantado.</div><div class="row"><button id="dX">Cerrar</button><button id="dRep">Reportar</button><button class="pri" id="dCh"'+(own?" disabled":"")+'>'+(own?"Es tu anuncio":"Chatear")+'</button></div>';
+ $("dX").onclick=function(){$("dD").close()};
+ $("dRep").onclick=function(){if(!me){$("dD").close();$("dA").showModal();return}window.repUser=false;$("dR").showModal()};
+ $("dCh").onclick=startChat;$("dD").showModal()}
+
+async function startChat(){
+ if(!me){$("dD").close();$("dA").showModal();return}
+ if(!verified()){toast("Necesitas una cuenta verificada para chatear.");return}
+ var r=await sb.from("conversations").insert({ad_id:cur.id,buyer_id:me.id,seller_id:cur.seller_id}).select("id").single(),id;
+ if(r.error){if(r.error.code==="23505"){var e=await sb.from("conversations").select("id").eq("ad_id",cur.id).eq("buyer_id",me.id).single();id=e.data&&e.data.id}else{toast("No se pudo abrir el chat");return}}else id=r.data.id;
+ $("dD").close();openThread(id,cur.title,cur.seller_id)}
+
+async function openThread(id,title,other){
+ $("cT").textContent=title||"Chat";$("msgs").innerHTML="";seen={};cur=Object.assign({},cur,{conv:id,other:other});
+ var r=await sb.from("messages").select("*").eq("conversation_id",id).order("created_at");(r.data||[]).forEach(addMsg);
+ if(chan)sb.removeChannel(chan);
+ chan=sb.channel("c"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+id},function(p){addMsg(p.new)}).subscribe();
+ $("dC").showModal()}
+function addMsg(m){if(seen[m.id])return;seen[m.id]=1;var d=document.createElement("div");d.className="m"+(me&&m.sender_id===me.id?" me":"");d.textContent=m.body;$("msgs").appendChild(d);$("msgs").scrollTop=1e9}
+$("cS").onclick=async function(){var t=$("ci").value.trim();if(!t)return;
+ var r=await sb.from("messages").insert({conversation_id:cur.conv,sender_id:me.id,body:t}).select().single();
+ if(r.error){toast(r.error.message.indexOf("rate_limited")>-1?"Demasiados mensajes, espera un momento.":"No se pudo enviar");return}
+ $("ci").value="";addMsg(r.data)};
+$("ci").onkeydown=function(e){if(e.key==="Enter")$("cS").click()};
+$("cX").onclick=function(){if(chan){sb.removeChannel(chan);chan=null}$("dC").close()};
+
+$("bChats").onclick=async function(){
+ var r=await sb.from("conversations").select("id,buyer_id,seller_id,ads(title)").order("created_at",{ascending:false}),b=$("chats");b.innerHTML="";
+ if(!(r.data||[]).length)b.innerHTML='<p class="mt">Aún no tienes chats.</p>';
+ (r.data||[]).forEach(function(c){var x=document.createElement("button");x.textContent=c.ads?c.ads.title:"Anuncio";x.onclick=function(){$("dL").close();openThread(c.id,x.textContent,c.buyer_id===me.id?c.seller_id:c.buyer_id)};b.appendChild(x)});
+ $("dL").showModal()};
+$("lX").onclick=function(){$("dL").close()};
+
+$("rS").onclick=async function(){
+ var o={reporter_id:me.id,reason:$("rr").value,details:$("rd").value.trim()||null};if(window.repUser)o.reported_user_id=cur.other;else o.reported_ad_id=cur.id;var r=await sb.from("reports").insert(o);
+ $("dR").close();toast(r.error?(r.error.code==="23505"?"Ya reportaste este anuncio.":"No se pudo enviar el reporte"):"Gracias. Revisaremos tu reporte.")};
+$("rX").onclick=function(){$("dR").close()};
+
+$("bPost").onclick=function(){if(!me){$("dA").showModal();return}if(!verified()){toast("Necesitas una cuenta verificada para publicar.");return}$("perr").textContent="";$("dP").showModal()};
+$("pX").onclick=function(){$("dP").close()};
+$("pS").onclick=async function(){
+ var t=$("pt").value.trim(),f=$("pi").files[0],e=$("perr");e.textContent="";
+ if(t.length<5){e.textContent="El título debe tener al menos 5 caracteres.";return}
+ if(f&&f.size>3145728){e.textContent="La foto pesa más de 3 MB.";return}
+ var path=[];$("pS").disabled=true;
+ if(f){var n=me.id+"/"+crypto.randomUUID()+"."+(f.type.split("/")[1]||"jpg"),u=await sb.storage.from("ad-images").upload(n,f,{contentType:f.type});
+  if(u.error){e.textContent="No se pudo subir la foto.";$("pS").disabled=false;return}path=[n]}
+ var r=await sb.from("ads").insert({seller_id:me.id,category_id:+$("pc").value,title:t,description:$("pd").value.trim()||null,price_mxn:+$("pp").value||0,city:$("pw").value,images:path});
+ $("pS").disabled=false;
+ if(r.error){e.textContent=r.error.message.indexOf("active_ads_limit")>-1?"Llegaste al límite de 30 anuncios activos.":"No se pudo publicar el anuncio.";return}
+ $("dP").close();$("pt").value="";$("pd").value="";toast("Anuncio publicado");load()};
+
+$("bAuth").onclick=async function(){if(me){await sb.auth.signOut();refresh()}else{$("aerr").textContent="";$("dA").showModal()}};
+$("aX").onclick=function(){$("dA").close()};
+async function auth(up){var c={email:$("ae").value.trim(),password:$("ap").value},r=up?await sb.auth.signUp(c):await sb.auth.signInWithPassword(c);
+ if(r.error){$("aerr").textContent=r.error.message;return}
+ if(up&&!r.data.session){$("aerr").textContent="Revisa tu correo para confirmar la cuenta y luego entra.";return}
+ $("dA").close();refresh()}
+$("aIn").onclick=function(){auth(false)};$("aUp").onclick=function(){auth(true)};
+["q","fc","fw"].forEach(function(i){$(i).oninput=function(){clearTimeout(load.t);load.t=setTimeout(load,300)}});
+
+$("cB").onclick=async function(){if(!cur.other||!confirm("¿Bloquear a este usuario? Ya no podrá escribirte."))return;var r=await sb.from("blocks").insert({blocker_id:me.id,blocked_id:cur.other});toast(r.error?(r.error.code==="23505"?"Ya está bloqueado.":"No se pudo bloquear"):"Usuario bloqueado")};
+$("cR").onclick=function(){if(!cur.other)return;window.repUser=true;$("dR").showModal()};
+$("bAcc").onclick=function(){$("accE").textContent=me.email;$("an").value=prof&&prof.display_name||"";$("anE").textContent="";$("dAcc").showModal()};
+$("anX").onclick=function(){$("dAcc").close()};
+$("anS").onclick=async function(){var n=$("an").value.trim();if(n.length<2){$("anE").textContent="Mínimo 2 caracteres.";return}var r=await sb.from("profiles").update({display_name:n}).eq("id",me.id);if(r.error){$("anE").textContent="No se pudo guardar.";return}$("dAcc").close();toast("Nombre guardado");refresh()};
+async function loadMine(){var r=await sb.from("ads").select("id,title,status").eq("seller_id",me.id).order("created_at",{ascending:false}),b=$("mine");b.innerHTML="";
+ if(!(r.data||[]).length)b.innerHTML='<p class="mt">Aún no tienes anuncios.</p>';
+ (r.data||[]).forEach(function(a){var d=document.createElement("div"),ok=["active","paused","sold"].indexOf(a.status)>-1;d.innerHTML='<b>'+esc(a.title)+'</b> <span class="mt">('+esc(a.status)+')</span>';
+  var row=document.createElement("div");row.className="f";row.style.margin="4px 0 0";
+  [[a.status==="paused"?"Activar":"Pausar",a.status==="paused"?"active":"paused"],["Vendido","sold"]].forEach(function(x){var k=document.createElement("button");k.textContent=x[0];k.disabled=!ok;k.onclick=async function(){var u=await sb.from("ads").update({status:x[1]}).eq("id",a.id);toast(u.error?"No se pudo actualizar":"Actualizado");loadMine();load()};row.appendChild(k)});
+  var del=document.createElement("button");del.textContent="Eliminar";del.onclick=async function(){if(!confirm("¿Eliminar este anuncio?"))return;var u=await sb.from("ads").delete().eq("id",a.id);toast(u.error?"No se pudo eliminar":"Anuncio eliminado");loadMine();load()};row.appendChild(del);d.appendChild(row);b.appendChild(d)})}
+$("bMine").onclick=function(){loadMine();$("dMi").showModal()};$("miX").onclick=function(){$("dMi").close()};
+async function loadReps(){var r=await sb.from("reports").select("id,reason,details,reported_ad_id,reported_user_id,ads(title,status)").eq("status","open").order("created_at"),b=$("reps");b.innerHTML="";
+ if(!(r.data||[]).length)b.innerHTML='<p class="mt">No hay reportes abiertos.</p>';
+ (r.data||[]).forEach(function(x){var d=document.createElement("div");d.innerHTML='<b>'+esc(x.reason)+'</b> · '+(x.ads?esc(x.ads.title)+' <span class="mt">('+esc(x.ads.status)+')</span>':"reporte de usuario")+'<div class="mt">'+esc(x.details||"")+'</div>';
+  var row=document.createElement("div");row.className="f";row.style.margin="4px 0 0";
+  function btn(t,ad,rep){var k=document.createElement("button");k.textContent=t;k.onclick=async function(){if(ad){var u=await sb.from("ads").update({status:ad}).eq("id",x.reported_ad_id);if(u.error){toast("No se pudo actualizar el anuncio");return}}
+   await sb.from("reports").update({status:rep,resolved_by:me.id,resolved_at:new Date().toISOString()}).eq("id",x.id);loadReps();load()};row.appendChild(k)}
+  if(x.reported_ad_id){btn("Retirar anuncio","removed","actioned");btn("Restaurar","active","dismissed")}btn("Descartar",null,"dismissed");d.appendChild(row);b.appendChild(d)})}
+$("bAdm").onclick=function(){loadReps();$("dAd").showModal()};$("adX").onclick=function(){$("dAd").close()};
+(async function(){
+ var r=await sb.from("categories").select("*").order("sort");cats=r.data||[];
+ cats.forEach(function(c){["fc","pc"].forEach(function(s){var o=document.createElement("option");o.value=c.id;o.textContent=c.name_es;$(s).appendChild(o)})});
+ sb.auth.onAuthStateChange(function(){});refresh()})();
+</script></body></html>
